@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${student.name + ' — SMS'}">Student Details</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+    <style>
+        :root { --sidebar-w: 230px; }
+        body { background: #f1f3f7; display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: var(--sidebar-w); flex-shrink: 0; background: #1e2a3a;
+            min-height: 100vh; display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+        }
+        .sidebar-brand { padding: 1.25rem 1.5rem; font-size: 1.1rem; font-weight: 700; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); letter-spacing: .5px; }
+        .sidebar-brand span { color: #60a5fa; }
+        .sidebar-nav { padding: .75rem 0; flex: 1; }
+        .nav-item a { display: flex; align-items: center; gap: .65rem; padding: .6rem 1.5rem; color: rgba(255,255,255,.65); text-decoration: none; font-size: .875rem; transition: background .15s, color .15s; }
+        .nav-item a:hover, .nav-item a.active { background: rgba(96,165,250,.15); color: #fff; }
+        .nav-item a.active { border-left: 3px solid #60a5fa; }
+        .sidebar-footer { padding: 1rem 1.5rem; font-size: .75rem; color: rgba(255,255,255,.3); border-top: 1px solid rgba(255,255,255,.08); }
+
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+        .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: .75rem 1.75rem; display: flex; align-items: center; gap: .75rem; position: sticky; top: 0; z-index: 90; }
+        .topbar h6 { margin: 0; font-weight: 600; color: #111827; }
+        .page-body { padding: 1.5rem 1.75rem; }
+
+        .profile-card { border: none; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
+        .avatar-xl { width: 72px; height: 72px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 700; }
+        .info-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #9ca3af; margin-bottom: .2rem; }
+        .info-value { font-size: .9rem; color: #111827; }
+        .badge-enrolled  { background: #dbeafe; color: #1d4ed8; }
+        .badge-graduated { background: #d1fae5; color: #065f46; }
+        .badge-dropped   { background: #fee2e2; color: #b91c1c; }
+        .gpa-high { color: #059669; } .gpa-mid { color: #d97706; } .gpa-low { color: #dc2626; }
+
+        @media (max-width: 768px) { .sidebar { display: none; } .main { margin-left: 0; } }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="sidebar-brand"><i class="bi bi-mortarboard-fill me-2"></i>S<span>MS</span></div>
+    <nav class="sidebar-nav">
+        <ul class="list-unstyled mb-0">
+            <li class="nav-item"><a href="/students" class="active"><i class="bi bi-people-fill"></i> Students</a></li>
+            <li class="nav-item"><a href="/h2-console" target="_blank"><i class="bi bi-database"></i> H2 Console</a></li>
+        </ul>
+    </nav>
+    <div class="sidebar-footer">Student Management System</div>
+</aside>
+
+<div class="main">
+    <div class="topbar">
+        <a href="/students" class="btn btn-sm btn-outline-secondary px-2 py-1">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <h6 th:text="${student.name}">Student Details</h6>
+    </div>
+
+    <div class="page-body">
+        <nav class="mb-3" aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-0">
+                <li class="breadcrumb-item"><a href="/students" class="text-decoration-none">Students</a></li>
+                <li class="breadcrumb-item active" th:text="${student.name}"></li>
+            </ol>
+        </nav>
+
+        <div class="card profile-card" style="max-width:780px">
+            <!-- Header -->
+            <div class="card-body p-4 border-bottom d-flex flex-wrap align-items-center gap-4">
+                <div class="avatar-xl bg-primary bg-opacity-10 text-primary"
+                     th:text="${#strings.substring(student.name,0,1).toUpperCase()}"></div>
+                <div class="flex-grow-1">
+                    <h5 class="fw-bold mb-1" th:text="${student.name}"></h5>
+                    <div class="text-muted small mb-2" th:text="${student.email}"></div>
+                    <span class="badge rounded-pill px-3 py-1"
+                          th:classappend="${student.status=='ENROLLED'} ? 'badge-enrolled' : (${student.status=='GRADUATED'} ? 'badge-graduated' : 'badge-dropped')"
+                          th:text="${student.status}"></span>
+                </div>
+                <div class="d-flex gap-2 flex-shrink-0">
+                    <a th:href="@{/students/{id}/edit(id=${student.id})}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-pencil me-1"></i>Edit
+                    </a>
+                    <button type="button" class="btn btn-outline-danger btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                            th:attr="data-id=${student.id}, data-name=${student.name}">
+                        <i class="bi bi-trash me-1"></i>Delete
+                    </button>
+                </div>
+            </div>
+
+            <!-- Detail grid -->
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <div class="col-6 col-md-4">
+                        <div class="info-label">Phone</div>
+                        <div class="info-value" th:text="${student.phone ?: '—'}"></div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="info-label">Course</div>
+                        <div class="info-value fw-semibold" th:text="${student.course}"></div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="info-label">Year of Study</div>
+                        <div class="info-value" th:text="${'Year ' + student.year}"></div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="info-label">GPA</div>
+                        <div th:if="${student.gpa != null}" class="d-flex align-items-baseline gap-1">
+                            <span class="fs-5 fw-bold"
+                                  th:classappend="${student.gpa >= 8.0} ? 'gpa-high' : (${student.gpa >= 6.0} ? 'gpa-mid' : 'gpa-low')"
+                                  th:text="${#numbers.formatDecimal(student.gpa,1,1)}"></span>
+                            <span class="text-muted small">/ 10.0</span>
+                        </div>
+                        <div th:if="${student.gpa == null}" class="info-value text-muted">Not recorded</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="info-label">Enrollment Date</div>
+                        <div class="info-value" th:text="${student.enrollmentDate ?: '—'}"></div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="info-label">Student ID</div>
+                        <div class="info-value text-muted" th:text="${'#' + student.id}"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-body text-center py-4 px-4">
+                <div class="mb-3">
+                    <div style="width:56px;height:56px;border-radius:50%;background:#fee2e2;display:inline-flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-trash3 fs-4 text-danger"></i>
+                    </div>
+                </div>
+                <h6 class="fw-bold mb-1">Delete Student?</h6>
+                <p class="text-muted small mb-3">
+                    You are about to delete <strong id="deleteStudentName"></strong>. This cannot be undone.
+                </p>
+                <form id="deleteForm" method="post">
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger btn-sm px-4">
+                            <i class="bi bi-trash me-1"></i>Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('deleteModal').addEventListener('show.bs.modal', function(e) {
+        const btn = e.relatedTarget;
+        document.getElementById('deleteStudentName').textContent = btn.dataset.name;
+        document.getElementById('deleteForm').action = '/students/' + btn.dataset.id + '/delete';
+    });
+</script>
+</body>
+</html>

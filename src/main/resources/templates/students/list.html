@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Student Management System</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+    <style>
+        :root { --sidebar-w: 230px; }
+        body { background: #f1f3f7; display: flex; min-height: 100vh; }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: var(--sidebar-w); flex-shrink: 0;
+            background: #1e2a3a; min-height: 100vh;
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+        }
+        .sidebar-brand {
+            padding: 1.25rem 1.5rem;
+            font-size: 1.1rem; font-weight: 700; color: #fff;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            letter-spacing: .5px;
+        }
+        .sidebar-brand span { color: #60a5fa; }
+        .sidebar-nav { padding: .75rem 0; flex: 1; }
+        .nav-item a {
+            display: flex; align-items: center; gap: .65rem;
+            padding: .6rem 1.5rem; color: rgba(255,255,255,.65);
+            text-decoration: none; font-size: .875rem;
+            transition: background .15s, color .15s;
+        }
+        .nav-item a:hover, .nav-item a.active {
+            background: rgba(96,165,250,.15); color: #fff;
+        }
+        .nav-item a.active { border-left: 3px solid #60a5fa; }
+        .sidebar-footer {
+            padding: 1rem 1.5rem; font-size: .75rem;
+            color: rgba(255,255,255,.3); border-top: 1px solid rgba(255,255,255,.08);
+        }
+
+        /* ── Main ── */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            background: #fff; border-bottom: 1px solid #e5e7eb;
+            padding: .75rem 1.75rem; display: flex; align-items: center;
+            justify-content: space-between; position: sticky; top: 0; z-index: 90;
+        }
+        .topbar h6 { margin: 0; font-weight: 600; color: #111827; }
+        .page-body { padding: 1.5rem 1.75rem; }
+
+        /* ── Cards ── */
+        .stat-card {
+            border: none; border-radius: 12px;
+            box-shadow: 0 1px 6px rgba(0,0,0,.07);
+            transition: transform .15s;
+        }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-icon {
+            width: 48px; height: 48px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem;
+        }
+        .table-card {
+            border: none; border-radius: 12px;
+            box-shadow: 0 1px 6px rgba(0,0,0,.07); overflow: hidden;
+        }
+
+        /* ── Badges ── */
+        .badge-enrolled  { background: #dbeafe; color: #1d4ed8; }
+        .badge-graduated { background: #d1fae5; color: #065f46; }
+        .badge-dropped   { background: #fee2e2; color: #b91c1c; }
+
+        /* ── Table ── */
+        .table thead th { background: #f9fafb; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; }
+        .table tbody tr:hover { background: #f8faff; }
+        .avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: .8rem; flex-shrink: 0;
+        }
+        .gpa-high   { color: #059669; font-weight: 700; }
+        .gpa-mid    { color: #d97706; font-weight: 700; }
+        .gpa-low    { color: #dc2626; font-weight: 700; }
+        .action-btn { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+
+        /* ── Toast ── */
+        .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .main { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ════ Sidebar ════ -->
+<aside class="sidebar">
+    <div class="sidebar-brand"><i class="bi bi-mortarboard-fill me-2"></i>S<span>MS</span></div>
+    <nav class="sidebar-nav">
+        <ul class="list-unstyled mb-0">
+            <li class="nav-item">
+                <a href="/students" class="active">
+                    <i class="bi bi-people-fill"></i> Students
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/h2-console" target="_blank">
+                    <i class="bi bi-database"></i> H2 Console
+                </a>
+            </li>
+        </ul>
+    </nav>
+    <div class="sidebar-footer">Student Management System</div>
+</aside>
+
+<!-- ════ Main ════ -->
+<div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+        <h6><i class="bi bi-people me-2 text-primary"></i>Students</h6>
+        <a href="/students/new" class="btn btn-primary btn-sm px-3">
+            <i class="bi bi-plus-lg me-1"></i>Add Student
+        </a>
+    </div>
+
+    <div class="page-body">
+
+        <!-- Toast -->
+        <div class="toast-container">
+            <div th:if="${successMsg}" id="successToast" class="toast align-items-center text-bg-success border-0 show" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body"><i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMsg}"></span></div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+                <div class="card stat-card p-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people-fill"></i></div>
+                        <div>
+                            <div class="text-muted small">Total</div>
+                            <div class="fs-4 fw-bold lh-1 mt-1" th:text="${totalCount}">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card stat-card p-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-person-check-fill"></i></div>
+                        <div>
+                            <div class="text-muted small">Enrolled</div>
+                            <div class="fs-4 fw-bold lh-1 mt-1" th:text="${enrolledCount}">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card stat-card p-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-patch-check-fill"></i></div>
+                        <div>
+                            <div class="text-muted small">Graduated</div>
+                            <div class="fs-4 fw-bold lh-1 mt-1" th:text="${graduatedCount}">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card stat-card p-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-person-x-fill"></i></div>
+                        <div>
+                            <div class="text-muted small">Dropped</div>
+                            <div class="fs-4 fw-bold lh-1 mt-1" th:text="${droppedCount}">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table card -->
+        <div class="card table-card">
+            <div class="card-header bg-white py-3 border-0 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <span class="fw-semibold text-dark">All Students</span>
+                <form method="get" action="/students" class="d-flex gap-2">
+                    <div class="input-group input-group-sm" style="min-width:240px">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="q" class="form-control border-start-0 ps-0"
+                               placeholder="Search name, email, course…" th:value="${q}"/>
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+                    <a th:if="${q}" href="/students" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></a>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4" style="width:40px">#</th>
+                            <th>Student</th>
+                            <th>Course</th>
+                            <th class="text-center">Year</th>
+                            <th class="text-center">GPA</th>
+                            <th>Enrolled On</th>
+                            <th>Status</th>
+                            <th class="text-center pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(students)}">
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
+                                No students found.
+                                <a href="/students/new" class="d-block mt-2 small">Add your first student</a>
+                            </td>
+                        </tr>
+                        <tr th:each="s, i : ${students}">
+                            <td class="ps-4 text-muted small align-middle" th:text="${i.count}"></td>
+                            <td class="align-middle">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="avatar bg-primary bg-opacity-10 text-primary"
+                                         th:text="${#strings.substring(s.name,0,1).toUpperCase()}"></div>
+                                    <div>
+                                        <div class="fw-semibold small" th:text="${s.name}"></div>
+                                        <div class="text-muted" style="font-size:.78rem" th:text="${s.email}"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="align-middle small" th:text="${s.course}"></td>
+                            <td class="align-middle text-center">
+                                <span class="badge bg-secondary bg-opacity-75 rounded-pill" th:text="${'Y' + s.year}"></span>
+                            </td>
+                            <td class="align-middle text-center">
+                                <span th:if="${s.gpa != null}"
+                                      th:classappend="${s.gpa >= 8.0} ? 'gpa-high' : (${s.gpa >= 6.0} ? 'gpa-mid' : 'gpa-low')"
+                                      th:text="${#numbers.formatDecimal(s.gpa,1,1)}"></span>
+                                <span th:if="${s.gpa == null}" class="text-muted">—</span>
+                            </td>
+                            <td class="align-middle small text-muted" th:text="${s.enrollmentDate}"></td>
+                            <td class="align-middle">
+                                <span class="badge rounded-pill px-2 py-1 small"
+                                      th:classappend="${s.status=='ENROLLED'} ? 'badge-enrolled' : (${s.status=='GRADUATED'} ? 'badge-graduated' : 'badge-dropped')"
+                                      th:text="${s.status}"></span>
+                            </td>
+                            <td class="align-middle text-center pe-4">
+                                <a th:href="@{/students/{id}(id=${s.id})}"
+                                   class="btn btn-outline-secondary action-btn me-1" title="View details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a th:href="@{/students/{id}/edit(id=${s.id})}"
+                                   class="btn btn-outline-primary action-btn me-1" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <!-- Delete trigger -->
+                                <button type="button" class="btn btn-outline-danger action-btn"
+                                        title="Delete"
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                        th:attr="data-id=${s.id}, data-name=${s.name}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card-footer bg-white border-0 text-muted small py-2 px-4"
+                 th:text="${#lists.size(students) + ' record(s) found'}"></div>
+        </div>
+
+    </div><!-- /page-body -->
+</div><!-- /main -->
+
+<!-- ════ Delete Confirmation Modal ════ -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-body text-center py-4 px-4">
+                <div class="mb-3">
+                    <div style="width:56px;height:56px;border-radius:50%;background:#fee2e2;display:inline-flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-trash3 fs-4 text-danger"></i>
+                    </div>
+                </div>
+                <h6 class="fw-bold mb-1">Delete Student?</h6>
+                <p class="text-muted small mb-3">
+                    You are about to delete <strong id="deleteStudentName"></strong>.
+                    This action cannot be undone.
+                </p>
+                <form id="deleteForm" method="post">
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-4"
+                                data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger btn-sm px-4">
+                            <i class="bi bi-trash me-1"></i>Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Wire up delete modal
+    document.getElementById('deleteModal').addEventListener('show.bs.modal', function (e) {
+        const btn = e.relatedTarget;
+        document.getElementById('deleteStudentName').textContent = btn.dataset.name;
+        document.getElementById('deleteForm').action = '/students/' + btn.dataset.id + '/delete';
+    });
+
+    // Auto-dismiss success toast after 3s
+    const toast = document.getElementById('successToast');
+    if (toast) setTimeout(() => bootstrap.Toast.getOrCreateInstance(toast).hide(), 3000);
+</script>
+</body>
+</html>
